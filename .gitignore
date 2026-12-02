@@ -1,0 +1,44 @@
+# --- Secrets: only .env.example is committed ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Coverage output ---
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+coverage/
+
+# --- Node / front end ---
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# --- Editors and operating systems ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Local uploads (LocalFileStore, build step 4) ---
+storage/

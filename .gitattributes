@@ -1,0 +1,7 @@
+# Keep LF line endings in the repository and in every checkout (Windows too),
+# so Prettier, Ruff and the shell scripts in CI see the same files everywhere.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
