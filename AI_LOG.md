@@ -82,12 +82,20 @@ the README from a fresh `.env`, a new Python 3.12.10 venv and a fresh `npm ci`:
   Python 3.12 was then installed with the user's approval and every back-end check was repeated on
   it.
 
-**Not yet checked** (Docker Desktop was not installed on 2 December 2026):
+**Checked on 7 December 2026 (GitHub Actions).**
+
+- **The push.** Commit `7544f4e` was pushed to `https://github.com/firmasrl/ai-dev`.
+- **CI run #1:** <https://github.com/firmasrl/ai-dev/actions/runs/47896484195>. It passed in 42 s.
+- **Backend job.** Install, Ruff, `alembic upgrade head` and pytest with coverage all succeeded.
+  - The migration ran on a real PostgreSQL 16 service container, so it works on a real database.
+- **Frontend job.** Install, ESLint and Prettier, Vitest, the Playwright browser install and the Playwright smoke test all succeeded.
+- **How it was read.** Claude Code read the step results from GitHub's public API, because the run's logs need a GitHub sign-in.
+
+**Not yet checked on this PC.** Docker Desktop was not installed on 2 December 2026 and is still not installed on 7 December:
 
 - `docker compose up -d` and the database health check;
-- `alembic upgrade head` against a real PostgreSQL 16;
-- README steps 2b, the `alembic upgrade head` line of 2c, and §5;
-- the GitHub Actions run, because the repository has no remote yet.
+- `alembic upgrade head` against the local PostgreSQL 16;
+- README steps 2b, the `alembic upgrade head` line of 2c, and §5.
 
 Record the result here when these are done.
 
