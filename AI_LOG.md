@@ -18,6 +18,7 @@ happened, including rejected or corrected output.
 | # | Date | Tool | Activity | Prompt | Output (summary) | Decision | Checked by | Commit |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 2026-12-02 | Claude Code (model Claude Opus 5.5), Claude desktop app | Generation (project scaffolding) | P-01 | Runnable empty skeleton: FastAPI back end in layers (`domain`, `ports`, `adapters`, `api`) with `GET /v1/health`, settings, Alembic with an empty first migration, pytest + coverage, Ruff; React + TypeScript PWA front end (React Router, TanStack Query, vite-plugin-pwa, Dexie) with a Vitest test and a Playwright smoke test; PostgreSQL 16 in Docker Compose; `.env.example`; `.gitignore`; GitHub Actions CI; README. No business features. | Accepted as the first commit, before any change by the students. The pair still has to review it (see notes 1a–1h). | Note 1g. The database part is **not yet checked**: Docker was not installed. | First commit of the repository (`git log --reverse`) |
+| 2 | 2026-12-08 | Claude Code (model Claude Opus 5.5), Claude desktop app | Generation (business rules and unit tests) | P-02 | Build step 2: the business core in plain Python, in `app/domain` (recurrence, goals, occurrence states, completion with proof strategies, encouragement, teams and invites, notification timing, weekly summary), a `Clock` port with a system adapter, and 140 new unit tests (UT-01 to UT-08 and more) using a fixed clock. No database or API yet. | Accepted as its own commit, before any change by the students. The pair still has to review the assumptions in notes 2a–2g. | Note 2h: Ruff clean; pytest 145 passed, coverage 98% (gate 80%); the layering test confirms `app/domain` imports no framework. | The commit "feat: business core in plain Python (build step 2)" |
 
 ## Notes
 
@@ -102,7 +103,68 @@ Record the result here when these are done.
 **What the students should review:** whether the layer folders match their reading of Stage 1 §4.1;
 the README steps on their own computers; the CI run once the repository is on GitHub.
 
+### Entry 2 – business core (build step 2)
+
+**Where the AI went beyond the Stage 1 design.** Each of these is marked "ASSUMPTION" in the code
+or the docstring. They are good candidates for the report's three critically evaluated examples:
+decide whether each one is right, and record what you kept, changed or rejected.
+
+- **2a. "3 times per week" in a short week** (`recurrence.py`, `_spread_per_week`).
+  - The design does not say what happens in a week cut short by the start or due date.
+  - The AI gives such a week a rounded-up share of the count. A goal of 3 a week starting on a
+    Thursday gets 2 days that first week, not 3 days in a row.
+  - Days are spread out evenly: a full week of 3 gives Monday, Wednesday and Friday.
+- **2b. The daily maximum counts digests too** (`notifications.py`, `decide_delivery`).
+  - NFR-03 says "no more than their daily maximum (default 4)". The AI read this strictly: digests
+    count, and a digest that would go over the limit is merged into the next one.
+  - The other reading lets a member receive 4 live notifications plus 2 digests. Ask Yevhenii.
+- **2c. Stamped photo (proof level 3)** (`completion.py`, `StampedPhotoPolicy`).
+  - The photo must come from the in-app camera and carry its capture time.
+  - The capture time may not be later than the completion, plus 5 minutes for clock differences.
+  - The design does not say how old the photo may be, so there is no lower limit yet.
+- **2d. One-off goals** (`goals.py`).
+  - A ONCE goal has one occurrence on its due date, and it may be completed any day from the start
+    date onwards.
+  - The design only says the goal has a "planned period".
+- **2e. Who may encourage** (`encouragement.py`). FR-06 says "a teammate's completed goal", so the
+  AI refuses encouragement on your own goal (403) and on a goal that is not completed yet (422).
+- **2f. Invite checks** (`teams.py`, `Team.redeem`). These are checked in order:
+  1. Is the invite for this team?
+  2. Is the person already a member? Then the answer is 200 and nothing changes, even if the link
+     has expired.
+  3. Has the link expired or been used? (410)
+  4. Is the team full? (409)
+- **2g. Boundary choices.** The tests pin down these limits:
+  - An invite is valid until just before 7 days; at exactly 7 days it is gone.
+  - An offline completion arriving after exactly 72 hours still keeps the phone's time; 1 second
+    later it counts from arrival, so it misses its day.
+  - The phone's clock may be up to 5 minutes ahead of the server.
+  - A team name has 1 to 80 characters. This limit is the AI's own; the Stage 1 data table does
+    not give one.
+
+**2h. How it was checked.** On 8 December 2026, on Windows with Python 3.12.10:
+
+- `ruff format --check .` and `ruff check .` are clean.
+  - One rule is switched off for `app/domain/errors.py`: N818 wants exception names to end in
+    "Error". The names were kept to match the design's wording, and `pyproject.toml` explains why.
+- `pytest`: 145 passed (5 old, 140 new), total coverage 98%.
+- `tests/test_layering.py` passes: `app/domain` and `app/ports` import only the Python standard
+  library.
+- Every time rule is tested with fixed times, not the real clock. Most use Kyiv time (UTC+2), and
+  one uses New York, so the time-zone conversion is tested too.
+- `tzdata` was added to the dependencies for Windows only. Windows has no time-zone database of its
+  own; it was already installed, but only by chance, as part of `psycopg`.
+
+**Not checked yet.** Nothing in step 2 touches the database or the API. Those are build steps 3 and 4.
+
 ## Prompts
+
+### P-02 (8 December 2026, Claude Code)
+
+The user's prompt in the planning session: "start build step 2. the handoff of this project is on
+the 10th of december". Claude Code worked from build recommendation §4 step 2 and from the Stage 1
+report. It took the rules from Table 1 (FR), Table 2 (NFR), Figures 7–11 (sequence and state
+diagrams), the data table in §6 and the follow-up answers FU-01 to FU-16.
 
 ### P-01 (2 December 2026, Claude Code)
 
