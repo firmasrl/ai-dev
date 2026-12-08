@@ -111,6 +111,7 @@ def test_next_digest_is_the_next_of_morning_or_evening() -> None:
     [
         {"time_zone": "Mars/Olympus_Mons"},
         {"daily_max": 0},
+        {"daily_max": 21},  # Table 12: CHECK daily_max BETWEEN 1 AND 20
         {"morning_digest": time(20), "evening_digest": time(8)},
     ],
 )

@@ -12,6 +12,8 @@ from enum import StrEnum
 from app.domain.errors import RuleViolation
 from app.domain.localtime import as_utc, at_local, local_date, local_time, zone
 
+DAILY_MAX_LIMIT = 20  # Table 12: notification_preferences.daily_max CHECK 1-20
+
 
 class NotificationKind(StrEnum):
     MESSAGE = "MESSAGE"  # EncouragementSent: always live (FU-12 "messages delivered at once")
@@ -47,8 +49,8 @@ class NotificationPreferences:
 
     def __post_init__(self) -> None:
         zone(self.time_zone)  # raises RuleViolation for an unknown zone
-        if self.daily_max < 1:
-            raise RuleViolation("The daily maximum is at least 1 notification.")
+        if not 1 <= self.daily_max <= DAILY_MAX_LIMIT:
+            raise RuleViolation(f"The daily maximum is 1 to {DAILY_MAX_LIMIT} notifications.")
         if self.morning_digest >= self.evening_digest:
             raise RuleViolation("The morning digest must come before the evening digest.")
 

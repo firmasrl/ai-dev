@@ -47,6 +47,8 @@ jobs:
           ruff format --check .
       - name: Migrate the database (Alembic)
         run: alembic upgrade head
+      - name: Check the models match the migrations
+        run: alembic check
       - name: Test (pytest with coverage)
         run: pytest
 

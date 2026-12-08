@@ -4,7 +4,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from app.domain.errors import RuleViolation
 from app.domain.occurrence import GoalOccurrence, OccurrenceStatus
@@ -42,6 +42,33 @@ class GoalPlan:
         if self.rule.frequency is Frequency.ONCE:
             return [(self.start_date, days[0])]
         return [(day, day) for day in days]
+
+
+CATEGORY_MAX_LENGTH = 30
+
+
+@dataclass(slots=True)
+class Goal:
+    """A goal of one team: its plan, owner and the members who take part (FR-02)."""
+
+    team_id: UUID
+    owner_id: UUID
+    plan: GoalPlan
+    participant_ids: tuple[UUID, ...]
+    category: str | None = None
+    id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        self.participant_ids = tuple(dict.fromkeys(self.participant_ids))  # no duplicates
+        if self.owner_id not in self.participant_ids:
+            raise RuleViolation("The goal's owner must take part in it.")
+        if self.category is not None:
+            self.category = self.category.strip() or None
+        if self.category is not None and len(self.category) > CATEGORY_MAX_LENGTH:
+            raise RuleViolation(f"A category can have at most {CATEGORY_MAX_LENGTH} characters.")
+
+    def plan_occurrences(self) -> list[GoalOccurrence]:
+        return plan_occurrences(self.id, self.plan, self.participant_ids)
 
 
 def plan_occurrences(
