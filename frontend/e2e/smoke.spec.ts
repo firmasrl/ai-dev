@@ -1,16 +1,16 @@
 import { expect, test } from '@playwright/test';
 
+import { FakeApi, serveFakeApi } from './support/fakeApi';
+
 test('the app opens and is set up as an installable PWA', async ({ page }) => {
-  // The front-end test does not need the real API: answer the health check here.
-  await page.route('**/v1/health', (route) =>
-    route.fulfill({ json: { status: 'ok', version: 'e2e' } }),
-  );
+  // The front-end test does not need the real API: a logged-out fake answers /v1.
+  await serveFakeApi(page, new FakeApi({ signedIn: false }));
 
   await page.goto('/');
 
   await expect(page).toHaveTitle('YourMove');
-  await expect(page.getByRole('heading', { level: 1, name: 'YourMove' })).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('API: ok');
+  // With no session the app opens on the log-in screen.
+  await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible();
 
   // The web manifest is linked and lists the icons that make the app installable.
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
