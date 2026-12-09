@@ -13,7 +13,7 @@ class HealthResponse(BaseModel):
     version: str
 
 
-@router.get("/health", response_model=HealthResponse)
+@router.get("/health")
 def get_health() -> HealthResponse:
     """Liveness check: the API process is running. It does not query the database."""
     return HealthResponse(status="ok", version=__version__)

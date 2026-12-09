@@ -32,6 +32,15 @@ describe('API client', () => {
     });
   });
 
+  it('explains a body that was too large to send (413 has no JSON)', async () => {
+    answer(413);
+
+    await expect(apiGet('/v1/me')).rejects.toMatchObject({
+      status: 413,
+      message: 'This is too large to send. A photo can be at most 10 MB.',
+    });
+  });
+
   it('has a plain sentence when the answer has no JSON', async () => {
     answer(500);
 

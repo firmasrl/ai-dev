@@ -35,6 +35,10 @@ function messageFrom(body: unknown, status: number): string {
       }
     }
   }
+  if (status === 413) {
+    // The server refuses the body before reading it, so there is no { detail } to show.
+    return 'This is too large to send. A photo can be at most 10 MB.';
+  }
   return `Something went wrong (error ${status}). Please try again.`;
 }
 

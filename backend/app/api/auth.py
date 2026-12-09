@@ -2,7 +2,6 @@
 
 import secrets
 from datetime import timedelta
-from functools import lru_cache
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, HTTPException, Response, status
@@ -14,6 +13,7 @@ from app.api.deps import (
     CurrentUser,
     Db,
     HasherDep,
+    Repos,
     ReposDep,
     token_hash,
 )
@@ -22,20 +22,18 @@ from app.config import get_settings
 from app.domain.errors import Conflict
 from app.domain.notifications import NotificationPreferences
 from app.domain.users import PASSWORD_MAX_LENGTH, User, check_password
-from app.ports.security import PasswordHasher
+from app.ports.clock import Clock
 
 router = APIRouter(tags=["accounts"])
 
 SESSION_LIFETIME = timedelta(days=30)
 WRONG_LOGIN = "Email or password is incorrect."  # same words for both cases (Stage 1 §7.3)
+# Known limit (Stage 3 backlog): unlike log in, this answer tells a visitor that the email
+# has an account. Hiding it needs a confirmation email, which Stage 2 does not send.
+EMAIL_TAKEN = "An account with this email already exists."
 
 
-@lru_cache
-def _decoy_hash(hasher: PasswordHasher) -> str:
-    return hasher.hash("decoy password, never matches")
-
-
-def me_body(user: User, repos: ReposDep) -> Me:
+def me_body(user: User, repos: Repos) -> Me:
     return Me(
         id=user.id,
         email=user.email,
@@ -48,7 +46,7 @@ def me_body(user: User, repos: ReposDep) -> Me:
     )
 
 
-def _start_session(user: User, repos: ReposDep, clock: ClockDep, response: Response) -> None:
+def _start_session(user: User, repos: Repos, clock: Clock, response: Response) -> None:
     token = secrets.token_urlsafe(32)  # 256 random bits; only its hash is stored
     repos.sessions.add(user.id, token_hash(token), clock.now() + SESSION_LIFETIME)
     response.set_cookie(
@@ -79,12 +77,12 @@ def register(
         password_hash="",
     )
     if repos.users.get_by_email(user.email) is not None:
-        raise Conflict("An account with this email already exists.")
+        raise Conflict(EMAIL_TAKEN)
     user.password_hash = hasher.hash(body.password)
     try:
         repos.users.add(user, NotificationPreferences(time_zone=user.time_zone))
     except IntegrityError as error:  # the same email registered at the same moment
-        raise Conflict("An account with this email already exists.") from error
+        raise Conflict(EMAIL_TAKEN) from error
     _start_session(user, repos, clock, response)
     db.commit()
     return me_body(user, repos)
@@ -102,12 +100,10 @@ def login(
     if len(body.password) > PASSWORD_MAX_LENGTH:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, WRONG_LOGIN)
     user = repos.users.get_by_email(body.email)
-    if user is None:
-        # Hash anyway, so an unknown email takes as long as a wrong password and the
-        # answer time does not reveal who has an account.
-        hasher.verify(_decoy_hash(hasher), body.password)
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, WRONG_LOGIN)
-    if not hasher.verify(user.password_hash, body.password):
+    # For an unknown email the hasher still does a full check (verify(None, ...)), so
+    # the answer takes as long as for a wrong password and reveals nothing.
+    known_hash = user.password_hash if user is not None else None
+    if not hasher.verify(known_hash, body.password) or user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, WRONG_LOGIN)
     _start_session(user, repos, clock, response)
     db.commit()

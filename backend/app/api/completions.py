@@ -9,17 +9,24 @@ from fastapi import APIRouter, File, Form, Response, UploadFile, status
 from pydantic import AwareDatetime
 from sqlalchemy.exc import IntegrityError
 
-from app.adapters.files import LocalFileStore
 from app.api.deps import ClockDep, CurrentUser, Db, FilesDep, ReposDep
 from app.api.goals import load_occurrence
 from app.api.present import completion_out, encouragement_out, entry_for, timeline_item
-from app.api.schemas import REACTIONS, CompletionResult, EncouragementIn, EncouragementOut
+from app.api.schemas import (
+    NO_NUL,
+    NUL,
+    REACTIONS,
+    CompletionResult,
+    EncouragementIn,
+    EncouragementOut,
+)
 from app.domain.access import require_goal_details
 from app.domain.completion import Completion, Proof, ProofKind, ProofLevel, complete_occurrence
 from app.domain.encouragement import check_can_encourage, clean_text_message
 from app.domain.errors import Conflict, RuleViolation
 from app.domain.goals import Goal
 from app.domain.occurrence import GoalOccurrence, OccurrenceStatus
+from app.ports.security import FileStore
 
 router = APIRouter(tags=["completions"])
 
@@ -49,11 +56,29 @@ def read_photo(photo: UploadFile | None) -> tuple[bytes, str] | None:
     return data, photo_extension(data)
 
 
+def proofs_from(
+    note: str | None, photo: tuple[bytes, str] | None, *, in_app: bool, at: datetime | None
+) -> list[Proof]:
+    if note is not None and NUL in note:
+        raise RuleViolation(NO_NUL)
+    proofs = [Proof.note(note)] if note is not None and note.strip() else []
+    if photo is not None:  # the real file key is known once the rules have passed
+        proofs.append(Proof.photo("pending", captured_in_app=in_app, captured_at=at))
+    return proofs
+
+
+def with_file_key(completion: Completion, key: str) -> Completion:
+    proofs = tuple(
+        replace(p, file_key=key) if p.kind is ProofKind.PHOTO else p for p in completion.proofs
+    )
+    return replace(completion, proofs=proofs)
+
+
 def result_body(
     completion: Completion,
     goal: Goal,
     occurrence: GoalOccurrence,
-    files: LocalFileStore,
+    files: FileStore,
     now: datetime,
 ) -> CompletionResult:
     return CompletionResult(
@@ -92,19 +117,8 @@ def complete(
     if occurrence.status is OccurrenceStatus.COMPLETED:
         raise Conflict(ALREADY_DONE)
 
-    proofs: list[Proof] = []
-    if note is not None and note.strip():
-        proofs.append(Proof.note(note))
     upload = read_photo(photo)
-    if upload is not None:
-        proofs.append(
-            Proof.photo(
-                "pending",  # the real key is known once the rules have passed
-                captured_in_app=photo_captured_in_app,
-                captured_at=photo_captured_at,
-            )
-        )
-
+    proofs = proofs_from(note, upload, in_app=photo_captured_in_app, at=photo_captured_at)
     owner = repos.users.get(occurrence.participant_id)
     completion = complete_occurrence(  # assignment 403, state/deadline/proof 422
         occurrence,
@@ -120,31 +134,22 @@ def complete(
     # Only now is the photo written: a refused completion leaves no file behind.
     key = files.save(*upload) if upload is not None else None
     if key is not None:
-        completion = replace(
-            completion,
-            proofs=tuple(
-                replace(p, file_key=key) if p.kind is ProofKind.PHOTO else p
-                for p in completion.proofs
-            ),
-        )
+        completion = with_file_key(completion, key)
+    kept = False
     try:
         stored, is_new = repos.completions.add_once(completion)
-        if not is_new:  # the same request arrived twice at the same moment
-            if key is not None:
-                files.delete(key)
-            response.status_code = status.HTTP_200_OK
-            return result_body(stored, goal, occurrence, files, now)
-        repos.goals.save_occurrences([occurrence])
-        db.commit()
+        if is_new:
+            repos.goals.save_occurrences([occurrence])
+            db.commit()
+            kept = True
     except IntegrityError as error:  # another request completed it first
         db.rollback()
-        if key is not None:
-            files.delete(key)
         raise Conflict(ALREADY_DONE) from error
-    except Exception:
-        if key is not None:
+    finally:
+        if key is not None and not kept:  # no saved completion points to the file
             files.delete(key)
-        raise
+    if not is_new:  # the same request arrived twice at the same moment (IT-02)
+        response.status_code = status.HTTP_200_OK
     return result_body(stored, goal, occurrence, files, now)
 
 

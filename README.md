@@ -163,7 +163,12 @@ python -m app.seed
 
 The two test-only logins are in [`TEST-ACCOUNTS.md`](TEST-ACCOUNTS.md). They exist only in a local
 database that has been seeded with this command. The seed hashes their passwords with Argon2id,
-refuses to run unless `APP_ENV` is `development` or `test`, and does nothing when run again.
+refuses to run unless `APP_ENV` is `development` or `test` and the database is on this computer,
+and does nothing when run again.
+
+**`APP_ENV` must be set.** `.env.example` sets `development`. Without it the app assumes a real
+server: the session cookie is HTTPS-only, `SECRET_KEY` is required, the API docs are off and the
+seed refuses to run.
 
 To see the screens without any back end, `npm run dev:mock` runs them against the built-in fake
 API (`frontend/src/mocks`); reloading the page resets its data.
@@ -193,9 +198,14 @@ ruff format --check .
 ```
 
 ```powershell
+mypy
+```
+
+```powershell
 pytest
 ```
 
+`mypy` type-checks `app/` and `scripts/` in strict mode (settings in `pyproject.toml`).
 `pytest` prints a coverage report and fails if coverage of `app/` drops below 80% (NFR-09).
 `tests/test_layering.py` fails if anything in `app/domain` or `app/ports` imports FastAPI,
 SQLAlchemy or the outer layers.
@@ -204,10 +214,23 @@ The `tests/test_db_*.py`, `tests/test_api_*.py` and `tests/test_seed.py` files a
 tests against the real PostgreSQL database in `DATABASE_URL`. The API tests call every endpoint
 through FastAPI's test client with a fixed clock (Monday 7 December 2026), including IT-01
 (another team's data gives 403), IT-02 (a repeated completion is stored once), IT-03 (passwords
-only as Argon2id hashes) and IT-04 (proof links stop working after 10 minutes). They bring the database to the latest migration first, and each test's rows are
-rolled back afterwards, so your own data is not touched. Without a running database they are
-**skipped** (shown as `SKIPPED` in the summary); in CI they always run, and a missing database
-fails the build.
+only as Argon2id hashes) and IT-04 (proof links stop working after 10 minutes).
+`tests/test_security_hardening.py` covers the fixes from the security review (AI_LOG entry 6).
+They bring the database to the latest migration first, and each test's rows are rolled back
+afterwards, so your own data is not touched. Without a running database they are **skipped**
+(shown as `SKIPPED` in the summary); in CI they always run, and a missing database fails the
+build.
+
+**Live check of the running app.** With the API and `npm run dev` running (section 3), this
+sends real HTTP requests through the Vite proxy, with the real clock and real cookies, and prints
+PASS or FAIL for each check L-01 to L-32 (in `backend`):
+
+```powershell
+python scripts/live_check.py
+```
+
+It makes three new example.com members each time, so run it only against a local database.
+Saved runs are in `docs/evidence/live-check-*.txt`.
 
 **Front end** (in `frontend`):
 

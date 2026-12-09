@@ -4,7 +4,6 @@ import copy
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from app.adapters.files import LocalFileStore
 from app.api.schemas import (
     WEEKDAYS,
     Author,
@@ -21,6 +20,7 @@ from app.domain.occurrence import GoalOccurrence, OccurrenceStatus
 from app.domain.teams import Role, Team
 from app.domain.users import User
 from app.ports.repositories import StoredEncouragement, TimelineEntry
+from app.ports.security import FileStore
 
 # Until the offline queue (build step 7) sends its own flag, a completion that arrives
 # more than 5 minutes after the phone recorded it is shown as "was offline".
@@ -54,7 +54,7 @@ def timeline_item(
 ) -> TimelineItem:
     occurrence = entry.occurrence
     visible = can_see_details(entry.visibility, entry.owner_id, viewer_id)
-    done = visible and completion is not None and occurrence.status is OccurrenceStatus.COMPLETED
+    done = completion if visible and occurrence.status is OccurrenceStatus.COMPLETED else None
     return TimelineItem(
         id=occurrence.id,
         goal_id=entry.goal_id,
@@ -66,8 +66,8 @@ def timeline_item(
         available_from=occurrence.available_from or occurrence.scheduled_date,
         scheduled_date=occurrence.scheduled_date,
         status=occurrence.status,
-        completed_at=completion.completed_at if done and completion else None,
-        proof_level=completion.level if done and completion else None,
+        completed_at=done.completed_at if done else None,
+        proof_level=done.level if done else None,
     )
 
 
@@ -98,7 +98,7 @@ def goal_out(goal: Goal) -> GoalOut:
     )
 
 
-def completion_out(completion: Completion, files: LocalFileStore, now: datetime) -> CompletionOut:
+def completion_out(completion: Completion, files: FileStore, now: datetime) -> CompletionOut:
     note = next((p.note_text for p in completion.proofs if p.kind is ProofKind.NOTE), None)
     photo = next((p for p in completion.proofs if p.kind is ProofKind.PHOTO), None)
     photo_out = None

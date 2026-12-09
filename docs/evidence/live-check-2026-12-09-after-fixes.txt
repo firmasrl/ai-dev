@@ -1,0 +1,36 @@
+YourMove live check against http://localhost:5173 at 2026-12-09 21:03 UTC
+
+PASS  L-01  the API answers through the proxy
+PASS  L-02  session cookie is HttpOnly, SameSite=Lax, Path=/, 30 days
+PASS  L-03  the register answer holds no password or hash
+PASS  L-04  no cookie -> 401
+PASS  L-05  an invite link joins Sam to the team
+PASS  L-06  a used invite link -> 410
+PASS  L-07  IT-01: a non-member gets 403 everywhere
+PASS  L-08  IT-01: no goal data in the 403 answers
+PASS  L-09  FR-09: a teammate sees a private goal without its title or category
+PASS  L-10  FR-09: its detail -> 403
+PASS  L-29  FR-09: hidden titles come last, so their place gives nothing away
+PASS  L-11  Sam cannot complete Alex's goal -> 403
+PASS  L-12  a file that is not an image -> 422
+PASS  L-13  a photo over 10 MB -> 422
+PASS  L-14  complete with a note and a photo -> 201
+PASS  L-15  IT-02: the same request again -> 200, stored once
+PASS  L-16  IT-04: the signed link serves the PNG, private, nosniff
+PASS  L-17  IT-04: a changed signature -> 403
+PASS  L-18  IT-04: an expired link -> 403
+PASS  L-19  no path traversal through the file link
+PASS  L-20  Sam reacts to Alex's completion -> 201
+PASS  L-21  HTML in a message is stored and returned as plain text (the screen shows it as text)
+PASS  L-22  a title of 81 characters -> 422
+PASS  L-23  a timeline of 43 days -> 422
+PASS  L-24  SQL in a team name is stored as text; the database is unharmed
+PASS  L-32  a null character in text -> 422, not a crash
+PASS  L-30  a 12 MB body -> 413 before the log-in check
+PASS  L-31  a change sent from another site -> 403 (CSRF)
+PASS  L-25  wrong password and unknown email get the same 401 answer
+PASS  L-26  similar answer times (wrong 80 ms, unknown 84 ms)
+PASS  L-27  the right password logs in -> 200
+PASS  L-28  after log out, a copied cookie -> 401
+
+32 of 32 passed.

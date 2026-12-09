@@ -9,8 +9,9 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
+from pydantic_core import PydanticCustomError
 
 from app.domain.completion import ProofLevel
 from app.domain.goals import Visibility
@@ -26,8 +27,21 @@ WEEKDAYS: tuple[Weekday, ...] = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"
 REACTIONS = frozenset({"👏", "💪", "🔥", "🎉"})
 
 
+NUL = "\x00"
+NO_NUL = "Text cannot contain a null character."
+
+
 class ApiModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    @field_validator("*", mode="after")
+    @classmethod
+    def no_null_character(cls, value: object) -> object:
+        """PostgreSQL cannot store the NUL character in text. Refuse it here as a 422,
+        instead of failing as a 500 when the row is saved."""
+        if isinstance(value, str) and NUL in value:
+            raise PydanticCustomError("null_character", NO_NUL)
+        return value
 
 
 # ---------------------------------------------------------------------- requests

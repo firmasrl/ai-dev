@@ -5,6 +5,7 @@ from typing import Any
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from httpx2 import Response
 
 PASSWORD = "correct horse battery"  # test-only, at least 10 characters
 
@@ -24,10 +25,10 @@ class Member:
     def team_id(self) -> str:
         return self.me["teams"][0]["id"]
 
-    def get(self, path: str, **kwargs: Any) -> Any:
+    def get(self, path: str, **kwargs: Any) -> Response:
         return self.client.get(path, **kwargs)
 
-    def post(self, path: str, **kwargs: Any) -> Any:
+    def post(self, path: str, **kwargs: Any) -> Response:
         return self.client.post(path, **kwargs)
 
 

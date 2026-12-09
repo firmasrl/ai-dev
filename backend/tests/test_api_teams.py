@@ -48,7 +48,7 @@ def test_team_name_rules(new_client: Callable[[], TestClient]) -> None:
     assert member.post("/v1/teams", json={"name": "x" * 80}).status_code == 201
 
 
-def test_invite_link_rules(new_client: Callable[[], TestClient], clock: FixedClock) -> None:
+def test_invite_link_rules(new_client: Callable[[], TestClient]) -> None:
     owner = owner_with_team(new_client)
     answer = owner.post(f"/v1/teams/{owner.team_id}/invites")
     assert answer.status_code == 201

@@ -23,7 +23,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_env: str = "development"
+    # Safe by default: anything but "development" or "test" is treated as a real server
+    # (Secure cookie, SECRET_KEY required, no API docs, no demo seed). `.env.example`
+    # sets "development" for a developer's PC, and CI sets "test".
+    app_env: str = "production"
     # Required, no default: a password must never be written into the code.
     database_url: str
     # Signs the 10-minute proof links (IT-04). Optional in development: without it each
@@ -48,4 +51,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]  # values come from the environment
+    return Settings()  # database_url and the rest come from the environment

@@ -16,6 +16,7 @@ Running it twice changes nothing.
 import sys
 from datetime import date, time, timedelta
 
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.adapters.clock import SystemClock
@@ -42,6 +43,7 @@ from app.ports.security import PasswordHasher
 # Test-only password for the two demo accounts, published in TEST-ACCOUNTS.md on purpose
 # (teacher's permission, build recommendation §8). It is never a real person's password.
 DEMO_PASSWORD = "yourmove-demo-2026"  # noqa: S105
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 ALEX = ("Alex", "alex.demo@example.com", "Europe/Kyiv")
 SAM = ("Sam", "sam.demo@example.com", "Europe/London")
 
@@ -142,6 +144,10 @@ def main(settings: Settings | None = None) -> None:
     settings = settings or get_settings()
     if not settings.is_local:
         sys.exit("The demo seed only runs when APP_ENV is development or test.")
+    # The setting describes this computer, not the database: a developer's PC pointed at
+    # a hosted database must not put accounts with a published password there.
+    if make_url(settings.database_url).host not in LOCAL_HOSTS:
+        sys.exit("The demo seed only writes to a database on this computer (localhost).")
     engine = make_engine(settings.database_url)
     with make_session_factory(engine)() as session:
         report = seed(session, SystemClock(), Argon2idHasher())

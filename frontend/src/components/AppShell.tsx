@@ -1,8 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 
+import { ApiError } from '../api/client';
 import { api } from '../api/endpoints';
 import { useSetSession } from '../auth/session';
+import { FormError } from './States';
 
 /**
  * The frame around every signed-in screen: a top bar and the bottom tab bar
@@ -12,11 +14,20 @@ import { useSetSession } from '../auth/session';
 export function AppShell() {
   const setSession = useSetSession();
   const navigate = useNavigate();
+  const signOut = () => {
+    setSession(null);
+    void navigate('/login', { replace: true });
+  };
   const logout = useMutation({
     mutationFn: api.logout,
-    onSettled: () => {
-      setSession(null);
-      void navigate('/login', { replace: true });
+    onSuccess: signOut,
+    // Any answer from the server (even "already logged out") ends the session. With no
+    // connection the server session and its cookie live on, so the member stays signed
+    // in and is told why: on a shared phone, "logged out" must be true.
+    onError: (error) => {
+      if (!(error instanceof ApiError && error.status === 0)) {
+        signOut();
+      }
     },
   });
 
@@ -36,6 +47,7 @@ export function AppShell() {
           Log out
         </button>
       </header>
+      <FormError error={logout.error} />
       <main id="main" className="shell-main" tabIndex={-1}>
         <Outlet />
       </main>

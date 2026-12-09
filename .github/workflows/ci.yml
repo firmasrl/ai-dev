@@ -8,6 +8,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The jobs only read the code: no write access to the repository, even if a step is fooled.
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Backend (Python 3.12, PostgreSQL 16)
@@ -32,6 +36,9 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql+psycopg://yourmove:ci-only-not-a-secret@127.0.0.1:5432/yourmove
+      # Without it the app assumes a real server (Secure cookie), which the tests' http
+      # client would not send back.
+      APP_ENV: test
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -45,6 +52,8 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+      - name: Type check (mypy)
+        run: mypy
       - name: Migrate the database (Alembic)
         run: alembic upgrade head
       - name: Check the models match the migrations

@@ -1,5 +1,6 @@
 """Teams, members and invite links (contract §3.5-3.8; FR-01, FU-06, FU-07)."""
 
+import re
 from uuid import UUID
 
 from fastapi import APIRouter, status
@@ -14,6 +15,7 @@ from app.domain.teams import JoinResult, Role, Team
 router = APIRouter(tags=["teams"])
 
 EXPIRED_INVITE = "This invite has expired. Ask for a new link."
+INVITE_CODE = re.compile(r"[A-Za-z0-9_-]{1,64}")  # what secrets.token_urlsafe makes
 
 
 @router.post("/teams", status_code=status.HTTP_201_CREATED)
@@ -51,6 +53,8 @@ def redeem_invite(
 ) -> Redeemed:
     # Lock the invite, then the team, until commit: one link joins one person, and two
     # people joining at the same moment cannot take a team past 8 members.
+    if not INVITE_CODE.fullmatch(code):  # never send odd text (a NUL) to the database
+        raise Gone(EXPIRED_INVITE)
     invite = repos.teams.get_invite(code, lock=True)
     team = repos.teams.get(invite.team_id, lock=True) if invite else None
     if invite is None or team is None:

@@ -13,6 +13,7 @@ from api_helpers import TINY_PNG, Member, completion_form, goal_body
 from conftest import FixedClock
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from httpx2 import Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from test_api_teams import join, owner_with_team
@@ -32,7 +33,7 @@ def pair(new_client: Callable[[], TestClient]) -> tuple[Member, Member, str]:
     return alex, sam, items[0]["id"]
 
 
-def complete(member: Member, occurrence_id: str, **form: str | None) -> object:
+def complete(member: Member, occurrence_id: str, **form: str | None) -> Response:
     return member.post(f"/v1/occurrences/{occurrence_id}/completion", data=completion_form(**form))
 
 
@@ -206,7 +207,9 @@ def test_a_refused_completion_leaves_no_file(
 
 
 # ---------------------------------------------------------------------- encouragement
-def test_teammates_encourage_a_completed_goal(pair: tuple[Member, Member, str]) -> None:
+def test_teammates_encourage_a_completed_goal(
+    pair: tuple[Member, Member, str], clock: FixedClock
+) -> None:
     alex, sam, occurrence_id = pair
     url = f"/v1/occurrences/{occurrence_id}/encouragements"
 
@@ -226,6 +229,9 @@ def test_teammates_encourage_a_completed_goal(pair: tuple[Member, Member, str]) 
         "emoji": "👏",
         "createdAt": "2026-12-07T10:00:00Z",
     }
+    # A moment later, as in real use. With the clock frozen, both would share one time
+    # and their order would depend on random IDs (this test failed now and then).
+    clock.advance(timedelta(seconds=5))
     message = sam.post(url, json={"kind": "TEXT", "text": "  Nice one, Alex!  "})
     assert message.status_code == 201
     assert message.json()["text"] == "Nice one, Alex!"

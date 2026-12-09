@@ -14,8 +14,11 @@ class PasswordHasher(Protocol):
         """A one-way hash of `password`, safe to store (IT-03)."""
         ...
 
-    def verify(self, password_hash: str, password: str) -> bool:
-        """True if `password` matches; False for a wrong password or a broken hash."""
+    def verify(self, password_hash: str | None, password: str) -> bool:
+        """True if `password` matches; False for a wrong password or a broken hash.
+
+        `None` means there is no such account: the check still takes as long as a real
+        one and returns False, so the answer time does not reveal who has an account."""
         ...
 
 

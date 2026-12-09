@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from app.api.deps import ClockDep, CurrentUser, Db, FilesDep, ReposDep
+from app.api.deps import ClockDep, CurrentUser, Db, FilesDep, Repos, ReposDep
 from app.api.present import (
     as_seen_now,
     completion_out,
@@ -25,6 +25,7 @@ from app.api.schemas import (
     OccurrenceDetail,
     TeamName,
     Timeline,
+    TimelineItem,
 )
 from app.domain.access import require_goal_details, require_member
 from app.domain.errors import RuleViolation
@@ -41,7 +42,7 @@ MAX_TIMELINE_DAYS = 42  # six weeks: enough for a month view
 
 
 def load_occurrence(
-    occurrence_id: UUID, user: User, repos: ReposDep
+    occurrence_id: UUID, user: User, repos: Repos
 ) -> tuple[GoalOccurrence, Goal, Team]:
     """The occurrence with its goal and team: 404 if unknown, 403 if not a member (IT-01)."""
     occurrence = repos.goals.get_occurrence(occurrence_id)
@@ -50,6 +51,20 @@ def load_occurrence(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This goal no longer exists.")
     team = require_member(repos.teams.get(goal.team_id), user.id)
     return occurrence, goal, team
+
+
+def viewer_order(item: TimelineItem) -> tuple[date, str, bool, str, str]:
+    """By day and member, then title; goals whose title this viewer may not see come
+    last. Sorting by the hidden titles would let a teammate work one out letter by
+    letter, by naming their own goals around it (FR-09)."""
+    hidden = item.title is None
+    return (
+        item.scheduled_date,
+        str(item.member_id),
+        hidden,
+        (item.title or "").casefold(),
+        str(item.goal_id),
+    )
 
 
 @router.post("/teams/{team_id}/goals", status_code=status.HTTP_201_CREATED)
@@ -110,6 +125,7 @@ def timeline(
         seen = as_seen_now(entry.occurrence, now, owner.time_zone) if owner else entry.occurrence
         shown = replace(entry, occurrence=seen)
         items.append(timeline_item(shown, user.id, completions.get(entry.occurrence.id)))
+    items.sort(key=viewer_order)
 
     return Timeline(
         team=TeamName(id=team.id, name=team.name),

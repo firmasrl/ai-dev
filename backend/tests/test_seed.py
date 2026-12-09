@@ -28,7 +28,8 @@ def test_seed_loads_the_demo_team_once(db: Session, clock: FixedClock) -> None:
 
     users = SqlUserRepository(db)
     alex, sam = users.get_by_email(ALEX[1]), users.get_by_email(SAM[1])
-    assert alex and sam
+    assert alex is not None
+    assert sam is not None
     assert alex.password_hash.startswith("$argon2id$")
     assert hasher.verify(sam.password_hash, DEMO_PASSWORD)
 

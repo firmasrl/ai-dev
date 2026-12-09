@@ -29,8 +29,9 @@ dev = [
     "pytest-cov>=7.1,<8",
     # FastAPI's TestClient (Starlette 1.10+) uses httpx2; plain httpx is deprecated there.
     "httpx2>=2.17,<3",
-    # Pinned exactly: a new Ruff release can add rules and fail CI by surprise.
+    # Pinned exactly: a new Ruff or mypy release can add checks and fail CI by surprise.
     "ruff==0.17.6",
+    "mypy==2.4.1",
 ]
 
 [tool.setuptools.dynamic]
@@ -64,6 +65,15 @@ select = [
 # The error names are the business outcomes the design uses (RuleViolation, NotAllowed,
 # Gone, Conflict), so they read like the 422/403/410/409 cases in the sequence diagrams.
 "app/domain/errors.py" = ["N818"]
+
+# ---------------------------------------------------------------- mypy (type check)
+# Strict type checking of the app and its scripts (added 9 December 2026, after a one-off
+# run found a real typing mistake in the log-in route). The tests are not type-checked:
+# their many small helpers would need annotations that add little.
+[tool.mypy]
+files = ["app", "scripts"]
+strict = true
+plugins = ["pydantic.mypy"]
 
 # ---------------------------------------------------------------- pytest + coverage
 [tool.pytest.ini_options]

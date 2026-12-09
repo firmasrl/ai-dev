@@ -370,7 +370,10 @@ class SqlGoalRepository:
                 OccurrenceRow.available_from <= end,
                 OccurrenceRow.status != OccurrenceStatus.CANCELLED.value,
             )
-            .order_by(OccurrenceRow.scheduled_date, GoalRow.title, OccurrenceRow.participant_id)
+            # Not by title: the API orders for each viewer, without private titles (FR-09).
+            .order_by(
+                OccurrenceRow.scheduled_date, OccurrenceRow.participant_id, OccurrenceRow.goal_id
+            )
         )
         return [
             TimelineEntry(
