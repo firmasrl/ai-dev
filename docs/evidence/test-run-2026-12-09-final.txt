@@ -1,0 +1,52 @@
+YourMove – full test run on the code handed in for Stage 2
+Commit 55f9a43 (main), clean working tree. 9 December 2026, evening.
+Windows 11 Pro; Python 3.12.10; PostgreSQL 16.16 (installed natively); Node 24.14.0; Chromium (Playwright).
+CI on the same commit: https://github.com/firmasrl/ai-dev/actions/runs/48406605589 (both jobs passed).
+
+BACK END – pytest (unit, database integration and API tests)
+277 passed, 0 failed, 0 skipped. Total coverage 97.83% (gate 80%, NFR-09).
+
+  Tests  File                          Planned test IDs it holds
+     35  test_recurrence_and_goals     UT-01, UT-02 (FR-02)
+     11  test_encouragement            UT-03 (FR-06)
+     13  test_invites                  UT-04 (FR-01)
+     21  test_notifications            UT-05 (NFR-03, FR-16)
+     17  test_occurrence               UT-06 (FR-15)
+     24  test_proof                    UT-07 (FR-11)
+     12  test_completion               UT-08 (NFR-05)
+      8  test_summary                  weekly summary rules (FR-07, FR-14)
+     28  test_users_and_goals          account and goal rules
+      2  test_layering                 business layer imports no framework (NFR-09)
+      2  test_config                   no built-in database password
+     13  test_db_repositories          IT-02 on PostgreSQL, round trips
+      8  test_db_schema                database guards; migrations match the models
+     10  test_files_and_keys           signed proof links (IT-04)
+      9  test_api_accounts             IT-03 (NFR-04)
+     16  test_api_teams                IT-01 (NFR-04)
+     11  test_api_goals                UT-01/UT-02 through the API; FR-09; AT05 time zones
+     23  test_api_completions          IT-02 and IT-04 through the API
+     11  test_security_hardening       the security review's findings (AI_LOG 6b)
+      2  test_seed                     demo seed
+      1  test_health                   health endpoint
+
+FRONT END – Vitest (components and screens, jsdom)
+12 files, 62 tests passed.
+
+SYSTEM, USABILITY AND ACCESSIBILITY – Playwright (built app, Chromium, 360 x 740 touch)
+8 passed, with E2E_REAL_API=1 and the back end running:
+  ok  UX-01: the proof sheet opens in 2 taps or fewer from the home screen (NFR-02)
+  ok  W2: completing with a note closes the sheet and shows the goal as done
+  ok  NF-01: W1 timeline has no WCAG 2.1 A or AA failures (axe)
+  ok  NF-01: W2 proof sheet has no WCAG 2.1 A or AA failures (axe)
+  ok  NF-01: W3 goal detail has no WCAG 2.1 A or AA failures (axe)
+  ok  RT-01: no points, ranking or winner appear on the timeline (FR-10 Won't)
+  ok  the app opens and is set up as an installable PWA
+  ok  ST-01: two members, from sign-up to encouragement, on the real API
+Screenshots of ST-01: docs/evidence/st01/01-07.
+
+LIVE CHECK – backend/scripts/live_check.py through the built app (http://localhost:4173)
+32 of 32 passed: docs/evidence/live-check-2026-12-09-final.txt
+
+NOT RUN in Stage 2 (Stage 3): ST-02 offline sync (the offline queue is not built),
+NF-02 timeline load time for a team of 8, Lighthouse PWA audit, a screen reader by hand,
+a real Android phone.

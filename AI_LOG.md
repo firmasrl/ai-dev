@@ -550,9 +550,51 @@ the git history.
 - **ST-01 passed again on the real API** after the fixes (two browsers).
 - **In the browser:** a message holding HTML (`<img onerror=…>`, `<b>`) is shown as plain text
   and nothing is injected into the page (`docs/evidence/w3-html-message-shown-as-text.jpg`).
-- CI: failed on `dd97476` (the order defect above); see the fix commit after it.
+- CI: failed on `dd97476` (the order defect above), then **passed on `55f9a43`**, every step of both
+  jobs (run `https://github.com/firmasrl/ai-dev/actions/runs/48406605589`). The live check passed
+  32 of 32 again on `55f9a43`.
+
+### Entry 7 – drafting the Stage 2 report
+
+**What was produced.**
+
+- `PROJECT/YourMove_Stage2_Report/` (outside this repository): `build_report.py` builds the report
+  as a Word file from the Stage 1 report's template, so it looks the same. Code listings, prompts,
+  test counts and live-check results are read from this repository when it runs, so they stay
+  word for word.
+- A full test run on the final application code (commit `55f9a43`), saved as evidence:
+  `docs/evidence/test-run-2026-12-09-final.txt` and `docs/evidence/live-check-2026-12-09-final.txt`.
+  The ST-01 screenshots in `docs/evidence/st01/` were taken again in that run.
+
+**7a. What the AI did not write, on purpose.** Section 8 (each student's own contribution and
+reflection), the student IDs, whether the FU-15 walkthrough took place, and the pair's confirmation
+of notes 6b and 6c are left as highlighted gaps. Only the students can write them truthfully.
+
+**7b. Facts found while writing.**
+
+- No inline completion tool was used (Copilot was planned, not used), so the report says so instead
+  of showing completion evidence that does not exist.
+- No screenshots of AI conversations were saved; the report's evidence is this log and the prompts.
+- Of the 28 Stage 1 requirements, 6 are fully implemented and verified, 15 partly and 7 not yet.
+  Three of the eight Must requirements are complete (FR-01, FR-04, FR-11).
+- ST-02 (offline sync) and NF-02 (timeline load time) were not run; the report lists them as Stage 3.
+
+**7c. How it was checked** (9 December 2026, evening):
+
+- On commit `55f9a43` with a clean working tree: pytest 277 passed (coverage 97.83%); Vitest 62
+  passed; Playwright 8 passed, including ST-01 on the real API; live check 32 of 32.
+- Every number in the report was taken from those runs, this log or the repository. The web
+  references were opened before they were cited.
 
 ## Prompts
+
+### P-07 (9 December 2026, Claude Code)
+
+The user's prompt: "Start the report" (after Claude Code offered to start the Stage 2 report).
+Claude Code read the required structure in the Stage 2 brief, the Stage 1 report (as the template
+and for the requirement lists), this log, the build recommendation and the test evidence. It ran
+every test suite again on the final application code, then wrote the draft with python-docx, as in
+Stage 1.
 
 ### P-06 (9 December 2026, Claude Code)
 
