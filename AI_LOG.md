@@ -222,6 +222,10 @@ decide whether each one is right, and record what you kept, changed or rejected.
 - After the test run every table was empty: each test's rows are rolled back.
 - Without a database the 21 integration tests are skipped, not failed. In CI a missing database
   fails the run instead.
+- **CI passed on commit `787e3b6`** (8 December 2026, run
+  `https://github.com/firmasrl/ai-dev/actions/runs/48068968566`). Every step of both jobs
+  succeeded, including the new "Check the models match the migrations" (`alembic check`). The
+  database tests therefore ran on CI's own PostgreSQL 16 as well.
 
 **Not checked yet.** Nothing calls the repositories outside the tests yet; the API (build step 4)
 will. The `docker compose` route in the README is still unchecked on this PC.
