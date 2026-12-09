@@ -404,7 +404,20 @@ Request, one of:
 - **422** the goal is not completed yet, the text is empty or over 280 characters, or the emoji is
   not one of the four.
 
-## 4. Not in this version
+## 4. Decisions made while building the back end (build step 4, 9 December 2026)
+
+- **An unknown team ID gets 403, not 404.** The answer is the same as for someone else's team, so
+  team IDs cannot be probed (IT-01). Unknown occurrence IDs still get 404.
+- **Proof links** are served by `GET /v1/files/{key}?expires=…&sig=…` (HMAC-SHA256 over the key and
+  the expiry time). An expired or changed link gets 403. Photos are checked by their first bytes
+  (JPEG, PNG or WebP), not by the file name or `Content-Type`.
+- **A goal runs for at most a year** (366 days from start to due date), so a mistyped year cannot
+  plan thousands of occurrences in one request: 422 "A goal can run for at most a year…".
+- **`wasOffline`** is true when the completion arrived more than 5 minutes after the phone
+  recorded it, until the offline queue (build step 7) sends its own flag.
+- **Log out** also deletes the session on the server, so a copied cookie stops working.
+
+## 5. Not in this version
 
 Listed in Appendix D.2 but not needed by the W1–W3 screens, so they are left for a later version
 of this contract: password reset, team target, `PATCH /v1/goals/{goalId}` (editing a goal),

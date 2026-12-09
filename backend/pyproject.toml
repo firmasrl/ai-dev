@@ -17,6 +17,8 @@ dependencies = [
     "alembic>=1.20,<2",
     "psycopg[binary]>=3.3,<4",
     "argon2-cffi>=25.1,<26",
+    # FastAPI needs it to read multipart forms (the completion with a proof photo).
+    "python-multipart>=0.0.20,<1",
     # Windows has no built-in time-zone database; zoneinfo needs this package there.
     "tzdata>=2025.2; sys_platform == 'win32'",
 ]
@@ -56,9 +58,9 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# pytest uses plain assert; tests build users with made-up password *hashes* (S106),
-# which are not secrets. App code still gets both checks.
-"tests/**" = ["S101", "S106"]
+# pytest uses plain assert; tests use made-up passwords and password *hashes*
+# (S105, S106), which are not secrets. App code still gets these checks.
+"tests/**" = ["S101", "S105", "S106"]
 # The error names are the business outcomes the design uses (RuleViolation, NotAllowed,
 # Gone, Conflict), so they read like the 422/403/410/409 cases in the sequence diagrams.
 "app/domain/errors.py" = ["N818"]

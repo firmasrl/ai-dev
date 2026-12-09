@@ -2,7 +2,8 @@
 
 from fastapi import APIRouter
 
-from app.api import health
+from app.api import auth, completions, files, goals, health, teams
 
 api_router = APIRouter(prefix="/v1")
-api_router.include_router(health.router)
+for module in (health, auth, teams, goals, completions, files):
+    api_router.include_router(module.router)

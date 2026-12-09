@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import Engine, text
@@ -14,7 +15,9 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.adapters.db import make_engine
+from app.adapters.files import LocalFileStore
 from app.adapters.sql_repositories import SqlUserRepository
+from app.api.deps import get_clock, get_db, get_file_store
 from app.config import get_settings
 from app.domain.notifications import NotificationPreferences
 from app.domain.users import User
@@ -105,3 +108,31 @@ def add_user(db: Session) -> Callable[..., User]:
         return user
 
     return _add
+
+
+# ---------------------------------------------------------------------- API
+@pytest.fixture
+def api_app(db: Session, clock: FixedClock, tmp_path: Path) -> FastAPI:
+    """The real app, on the rolled-back test session, the fixed clock and a temporary
+    proof folder. Each TestClient made from it keeps its own session cookie."""
+    app = create_app()
+    files = LocalFileStore(tmp_path / "proofs", b"test-only-signing-key")
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_clock] = lambda: clock
+    app.dependency_overrides[get_file_store] = lambda: files
+    return app
+
+
+@pytest.fixture
+def new_client(api_app: FastAPI) -> Iterator[Callable[[], TestClient]]:
+    """Make a fresh "browser": one per member, as in ST-01's two browsers."""
+    clients: list[TestClient] = []
+
+    def _new() -> TestClient:
+        client = TestClient(api_app)
+        clients.append(client)
+        return client
+
+    yield _new
+    for client in clients:
+        client.close()

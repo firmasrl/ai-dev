@@ -6,6 +6,7 @@ Run in development with:  uvicorn app.main:app --reload
 from fastapi import FastAPI
 
 from app import __version__
+from app.api.errors import install_error_handlers
 from app.api.router import api_router
 
 
@@ -19,6 +20,7 @@ def create_app() -> FastAPI:
         openapi_url="/v1/openapi.json",
     )
     app.include_router(api_router)
+    install_error_handlers(app)
     return app
 
 

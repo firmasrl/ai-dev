@@ -79,6 +79,15 @@ class SqlUserRepository:
         row = self.session.get(UserRow, user_id)
         return None if row is None or row.deleted_at is not None else _user(row)
 
+    def get_many(self, user_ids: Sequence[UUID]) -> dict[UUID, User]:
+        """Several users in one query (a team's members, the authors of messages)."""
+        if not user_ids:
+            return {}
+        rows = self.session.scalars(
+            select(UserRow).where(UserRow.id.in_(set(user_ids)), UserRow.deleted_at.is_(None))
+        )
+        return {row.id: _user(row) for row in rows}
+
     def get_by_email(self, email: str) -> User | None:
         row = self.session.scalar(
             select(UserRow).where(
@@ -156,10 +165,15 @@ class SqlTeamRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def _row(self, team_id: UUID) -> TeamRow | None:
-        return self.session.scalar(
+    def _row(self, team_id: UUID, *, lock: bool = False) -> TeamRow | None:
+        query = (
             select(TeamRow).where(TeamRow.id == team_id).options(selectinload(TeamRow.memberships))
         )
+        if lock:
+            # SELECT ... FOR UPDATE: two people joining at once wait for each other, so the
+            # team can never pass 8 members (FU-07). populate_existing reloads the row.
+            query = query.with_for_update().execution_options(populate_existing=True)
+        return self.session.scalar(query)
 
     def add(self, team: Team) -> None:
         self.session.add(
@@ -175,8 +189,8 @@ class SqlTeamRepository:
         )
         self.session.flush()
 
-    def get(self, team_id: UUID) -> Team | None:
-        row = self._row(team_id)
+    def get(self, team_id: UUID, *, lock: bool = False) -> Team | None:
+        row = self._row(team_id, lock=lock)
         return None if row is None else _team(row)
 
     def save(self, team: Team) -> None:
@@ -215,8 +229,12 @@ class SqlTeamRepository:
         )
         self.session.flush()
 
-    def get_invite(self, code: str) -> Invite | None:
-        row = self.session.scalar(select(InviteRow).where(InviteRow.code == code))
+    def get_invite(self, code: str, *, lock: bool = False) -> Invite | None:
+        """`lock=True` holds the invite row until commit, so a link is used only once (FU-06)."""
+        query = select(InviteRow).where(InviteRow.code == code)
+        if lock:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        row = self.session.scalar(query)
         return None if row is None else _invite(row)
 
     def save_invite(self, invite: Invite) -> None:
@@ -330,7 +348,11 @@ class SqlGoalRepository:
         self.session.flush()
 
     def timeline(self, team_id: UUID, start: date, end: date) -> list[TimelineEntry]:
-        """All occurrences of a team's goals between two days, in ONE query (NFR-08)."""
+        """Every occurrence of a team's goals whose days overlap `start`-`end`, in ONE query.
+
+        An occurrence's days run from `available_from` to `scheduled_date`; a one-off
+        goal's single occurrence can span weeks (NFR-08: one query for the timeline).
+        """
         rows = self.session.execute(
             select(
                 OccurrenceRow,
@@ -338,12 +360,14 @@ class SqlGoalRepository:
                 GoalRow.title,
                 GoalRow.category,
                 GoalRow.visibility,
+                GoalRow.frequency,
             )
             .join(GoalRow, GoalRow.id == OccurrenceRow.goal_id)
             .where(
                 GoalRow.team_id == team_id,
                 GoalRow.deleted_at.is_(None),
-                OccurrenceRow.scheduled_date.between(start, end),
+                OccurrenceRow.scheduled_date >= start,
+                OccurrenceRow.available_from <= end,
                 OccurrenceRow.status != OccurrenceStatus.CANCELLED.value,
             )
             .order_by(OccurrenceRow.scheduled_date, GoalRow.title, OccurrenceRow.participant_id)
@@ -356,8 +380,9 @@ class SqlGoalRepository:
                 title=title,
                 category=category,
                 visibility=Visibility(visibility),
+                frequency=Frequency(frequency),
             )
-            for occ, owner_id, title, category, visibility in rows
+            for occ, owner_id, title, category, visibility, frequency in rows
         ]
 
 
@@ -461,15 +486,38 @@ class SqlCompletionRepository:
 
 
 # ---------------------------------------------------------------------- encouragement
+def _encouragement(row: EncouragementRow) -> StoredEncouragement:
+    return StoredEncouragement(
+        id=row.id,
+        occurrence_id=row.occurrence_id,
+        author_id=row.author_id,
+        kind=row.kind,
+        text=row.text or "",
+        created_at=row.created_at,
+    )
+
+
 class SqlEncouragementRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def add(self, occurrence_id: UUID, author_id: UUID, kind: str, text: str) -> None:
-        self.session.add(
-            EncouragementRow(occurrence_id=occurrence_id, author_id=author_id, kind=kind, text=text)
+    def add(
+        self,
+        occurrence_id: UUID,
+        author_id: UUID,
+        kind: str,
+        text: str,
+        created_at: datetime | None = None,
+    ) -> StoredEncouragement:
+        """Store a reaction (`text` is the emoji) or a message; return it as stored."""
+        row = EncouragementRow(
+            occurrence_id=occurrence_id, author_id=author_id, kind=kind, text=text
         )
+        if created_at is not None:
+            row.created_at = as_utc(created_at)
+        self.session.add(row)
         self.session.flush()
+        return _encouragement(row)
 
     def for_occurrence(self, occurrence_id: UUID) -> list[StoredEncouragement]:
         rows = self.session.scalars(
@@ -477,14 +525,4 @@ class SqlEncouragementRepository:
             .where(EncouragementRow.occurrence_id == occurrence_id)
             .order_by(EncouragementRow.created_at, EncouragementRow.id)
         )
-        return [
-            StoredEncouragement(
-                id=row.id,
-                occurrence_id=row.occurrence_id,
-                author_id=row.author_id,
-                kind=row.kind,
-                text=row.text or "",
-                created_at=row.created_at,
-            )
-            for row in rows
-        ]
+        return [_encouragement(row) for row in rows]

@@ -42,3 +42,6 @@ Desktop.ini
 
 # --- Local uploads (LocalFileStore, build step 4) ---
 storage/
+
+# --- Proof photos saved by the local back end (private, never committed) ---
+var/

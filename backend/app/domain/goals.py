@@ -11,6 +11,9 @@ from app.domain.occurrence import GoalOccurrence, OccurrenceStatus
 from app.domain.recurrence import Frequency, RecurrenceRule
 
 TITLE_MAX_LENGTH = 80  # goals.title varchar(80)
+# ASSUMPTION (not in the Stage 1 design): a goal runs for at most a year, so a mistyped
+# due date (2062 instead of 2026) cannot plan thousands of days in one request.
+MAX_SPAN_DAYS = 366
 
 
 class Visibility(StrEnum):
@@ -34,6 +37,8 @@ class GoalPlan:
             raise RuleViolation(f"A goal title can have at most {TITLE_MAX_LENGTH} characters.")
         if self.due_date < self.start_date:
             raise RuleViolation("The due date cannot be before the start date.")
+        if (self.due_date - self.start_date).days >= MAX_SPAN_DAYS:
+            raise RuleViolation("A goal can run for at most a year. Choose an earlier due date.")
         object.__setattr__(self, "title", title)
 
     def occurrence_windows(self) -> list[tuple[date, date]]:

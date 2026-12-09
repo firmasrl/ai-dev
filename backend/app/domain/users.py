@@ -11,10 +11,12 @@ from app.domain.errors import RuleViolation
 from app.domain.localtime import zone
 
 EMAIL_MAX_LENGTH = 254  # users.email varchar(254)
-DISPLAY_NAME_MAX_LENGTH = 50
-# ASSUMPTION (not in the Stage 1 design): 8-128 characters, following the OWASP
-# password guidance; no composition rules ("one capital, one digit").
-PASSWORD_MIN_LENGTH = 8
+# DECISION (build step 4): Stage 1 sets neither limit, so the API contract wins, because the
+# screens were built against it: names of 1-40 characters, passwords of 10-128. The
+# database allows names of up to 50 characters, a looser outer limit that does no harm.
+DISPLAY_NAME_MAX_LENGTH = 40
+# No composition rules ("one capital, one digit"), following the OWASP password guidance.
+PASSWORD_MIN_LENGTH = 10
 PASSWORD_MAX_LENGTH = 128
 
 # Deliberately simple: something@something.something, no spaces. Real proof of the
