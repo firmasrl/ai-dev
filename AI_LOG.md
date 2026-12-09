@@ -329,7 +329,13 @@ three critically evaluated AI examples.
   find the "Done: Read 20 pages" button. That run shared the PC with `npm ci` and the back-end
   tests. The file then passed alone 3 times, and the whole suite passed twice (59 of 59).
 - So the test is **flaky under load**: it waits only Testing Library's default 1 second for the
-  screen to load. CI could hit the same failure. A longer wait in the test set-up would fix it.
+  screen to load. CI could hit the same failure.
+- **Fixed on 9 December 2026, at the user's request** (commit "test: wait up to 3 s in the
+  screen tests"). `src/test/setup.ts` now sets Testing Library's wait to 3 seconds for every test,
+  still under Vitest's 5-second limit per test. No screen code changed. Afterwards the suite
+  passed 59 of 59 in three runs, two of them while the back-end tests ran at the same time.
+  One extra run under load printed "no tests" and ran nothing; its cause was not found, and it did
+  not happen again.
 
 **What the students should review:** notes 4a–4k, the contract (`docs/api-contract.md`) against the
 back end, and the screens on a phone.
