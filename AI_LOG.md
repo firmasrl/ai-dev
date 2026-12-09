@@ -437,7 +437,10 @@ back end, and the screens on a phone.
 - By hand in the browser: register and create a team on the real API; load the demo seed, log in
   as the demo Alex and see the shared timeline with done, missed and private bars
   (`docs/evidence/w1-demo-timeline-real-api.jpg`).
-- CI: see below, after the push.
+- **CI passed on commit `8800f8e`** (9 December 2026, run
+  `https://github.com/firmasrl/ai-dev/actions/runs/48397813010`). Every step of both jobs
+  succeeded, so the 71 new API tests also ran on CI's own PostgreSQL 16. ST-01 does not run
+  in CI (note 5g).
 
 ## Prompts
 
