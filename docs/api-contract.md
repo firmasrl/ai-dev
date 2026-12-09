@@ -280,7 +280,8 @@ weeks, enough for a month view); otherwise **422**.
   - `today` is today's date in the caller's time zone.
   - `members` are sorted by `displayName`. The app puts the caller's own lane first.
   - `items` holds every occurrence whose days (`availableFrom` to `scheduledDate`) overlap the range,
-    for every member, except `CANCELLED` ones. Order: `scheduledDate`, then member, then `title`;
+    for every member, except `CANCELLED` ones. Order: `scheduledDate`, then member (by
+    `displayName`, as in `members`), then `title`;
     items whose title the caller may not see (someone else's private goal) come last (§4).
   - An occurrence still `PLANNED` after 00:05 on the next day in its owner's zone is sent as `MISSED`
     (FR-15), even if the background job has not marked it yet.
@@ -420,7 +421,7 @@ Request, one of:
 
 **Added after the security review of 9 December 2026** (AI_LOG entry 6):
 
-- **Timeline order** (changes §3.9): by day and member, then title, and goals whose title
+- **Timeline order** (changes §3.9): by day, member name, then title, and goals whose title
   the caller may not see come **last**. Ordering by a hidden title would let a teammate
   work it out letter by letter.
 - **413** for a request body over 11 MB (a 10 MB photo plus the form), refused before the

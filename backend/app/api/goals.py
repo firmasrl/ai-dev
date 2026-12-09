@@ -53,15 +53,17 @@ def load_occurrence(
     return occurrence, goal, team
 
 
-def viewer_order(item: TimelineItem) -> tuple[date, str, bool, str, str]:
-    """By day and member, then title; goals whose title this viewer may not see come
-    last. Sorting by the hidden titles would let a teammate work one out letter by
-    letter, by naming their own goals around it (FR-09)."""
-    hidden = item.title is None
+def viewer_order(
+    item: TimelineItem, names: dict[UUID, str]
+) -> tuple[date, str, str, bool, str, str]:
+    """By day, then member (by name, as in `members`), then title; goals whose title this
+    viewer may not see come last. Sorting by the hidden titles would let a teammate work
+    one out letter by letter, by naming their own goals around it (FR-09)."""
     return (
         item.scheduled_date,
+        names.get(item.member_id, ""),
         str(item.member_id),
-        hidden,
+        item.title is None,
         (item.title or "").casefold(),
         str(item.goal_id),
     )
@@ -125,7 +127,8 @@ def timeline(
         seen = as_seen_now(entry.occurrence, now, owner.time_zone) if owner else entry.occurrence
         shown = replace(entry, occurrence=seen)
         items.append(timeline_item(shown, user.id, completions.get(entry.occurrence.id)))
-    items.sort(key=viewer_order)
+    names = {uid: u.display_name.casefold() for uid, u in users.items()}
+    items.sort(key=lambda item: viewer_order(item, names))
 
     return Timeline(
         team=TeamName(id=team.id, name=team.name),

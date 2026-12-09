@@ -523,6 +523,15 @@ the git history.
   test failed about half the time. It passed in every earlier run by chance and failed in the
   regression run. The test now moves the clock on between the two, as in real use; 6 runs out
   of 6 passed afterwards.
+- **The fix for the timeline order was itself wrong at first, and CI caught it.** The new
+  order put members by their random ID, so which member's goals came first was left to chance.
+  `test_timeline_shows_the_team_and_today` expects Alex before Sam: it passed in every local run
+  by luck and failed in CI on commit `dd97476` (run
+  `https://github.com/firmasrl/ai-dev/actions/runs/48405104208`). Repeated 8 times locally, it
+  failed 6 times. Members are now ordered by name, as in the `members` list, and the test passed
+  16 times out of 16; the whole suite passed 3 runs in a row. Lesson for the report: a passing
+  run does not prove an order-dependent test is stable, and running the suite on a second machine
+  (CI) found what one machine did not.
 - **A tool mistake during this pass.** The shell turned an escaped `\x00` in an edit command into
   a real NUL byte, so Python refused to load two files. It was found at once (the test run
   failed to start) and fixed; a scan confirmed no file holds a NUL byte.
@@ -541,7 +550,7 @@ the git history.
 - **ST-01 passed again on the real API** after the fixes (two browsers).
 - **In the browser:** a message holding HTML (`<img onerror=…>`, `<b>`) is shown as plain text
   and nothing is injected into the page (`docs/evidence/w3-html-message-shown-as-text.jpg`).
-- CI: see the commit after the push.
+- CI: failed on `dd97476` (the order defect above); see the fix commit after it.
 
 ## Prompts
 
