@@ -494,7 +494,7 @@ same answer and time for log in, authorisation on every route, invite codes and 
 type checks and file names, signed links, no XSS sinks, no SQL injection, no secrets anywhere in
 the git history.
 
-**6c. Two findings were not fixed, on purpose** (decisions for the pair to confirm):
+**6c. Two findings were not fixed, on purpose** (confirmed by Sorin for the pair on 9 December 2026; see 7d):
 
 - Registering reveals that an email has an account. The real fix is a confirmation email
   ("check your inbox" in both cases), which needs an email service: Stage 3.
@@ -586,6 +586,19 @@ of notes 6b and 6c are left as highlighted gaps. Only the students can write the
 - Every number in the report was taken from those runs, this log or the repository. The web
   references were opened before they were cited.
 
+**7d. Later the same evening: Sorin's decisions, and a sample of Section 8.**
+
+- Sorin answered two open points in the draft. The FU-15 design walkthrough took place in the week
+  before feature coding began on 8 December, and Yevhenii approved the design. The decisions in
+  note 6c are confirmed. The report now says both, and Sorin added both student IDs to the cover.
+- Each student hands in their own report: the text is shared, but Section 8 is the student's own.
+  Sorin's report holds only Sorin's Section 8.
+- At Sorin's request (second follow-up prompt under P-07), Claude Code drafted a **sample** of
+  Sections 8.1 and 8.2 for Sorin's report, using only this log, the prompts, the commits and the
+  report's Sections 4–6. The whole sample is highlighted in the draft; Sorin decides what to keep
+  and puts it in Sorin's own words. The report's "Use of AI" row says so.
+- The repository is to become private (Sorin's decision); the report now says "private".
+
 ## Prompts
 
 ### P-07 (9 December 2026, Claude Code)
@@ -595,6 +608,12 @@ Claude Code read the required structure in the Stage 2 brief, the Stage 1 report
 and for the requirement lists), this log, the build recommendation and the test evidence. It ran
 every test suite again on the final application code, then wrote the draft with python-docx, as in
 Stage 1.
+
+Follow-up prompts the same evening, word for word:
+
+> repository not public, few modifications on the document after the ywllow highlight. also chapter 8 - only my contribution is needed, yehvenii will do the same in his.
+
+> add sorin id and yehve id in the pdf (student id 1 student id 2. write 8.1 and 8.2 a sample i will decide what to keep from it
 
 ### P-06 (9 December 2026, Claude Code)
 
