@@ -658,6 +658,47 @@ afternoon; the last follow-up prompts).
   report does not say "private in production": whether the source is public is not what keeps a
   deployment safe (no secrets in the repository, settings from `.env`, production defaults).
 
+**7i. Check against the brief before submitting, fewer prompts in the report, two corrections**
+(10 December, evening; the last two follow-up prompts).
+
+- Sorin asked for the PDF to be checked against the Stage 2 brief, changing nothing. Claude Code and
+  a separate review agent (given the brief and the PDF, not Claude Code's view of them) compared
+  them. Found: the prompts in Appendix A had been shortened in Word, some in new words, under the
+  heading "word for word"; Section 8 said the AI wrote only "the first draft" of it, although it also
+  wrote the later versions (7e, 7f); and the report did not say that screenshot 04 was retouched (7g).
+  Smaller points: no AI responses shown, the basis of the word count not stated, and a few details
+  that do not agree (71 and 70 API tests, "the first built the database", "(Table 4)", "by hand").
+- Sorin's decisions: the report shows **a selection of the prompts in their exact words**, with "…"
+  marking a cut, and points here for the full text; this log stays complete and word for word. The
+  builder checks that every piece of a prompt the report shows appears in this log exactly.
+- Section 8 now says, in Sorin's words: "The AI drafted this section and rewrote it at my request; the
+  experiences and the choice of what to keep are mine." Figure 2 and Figure B1 say that the tap
+  highlight was removed from this copy and that the original is in `docs/evidence/st01`.
+- Also answered: the prompts in this file can be read by anyone on GitHub while the repository is
+  public, including every earlier version in the history.
+
+**7j. Three small mismatches fixed** (10 December, evening; the last follow-up prompt, which quotes
+three points from Claude Code's previous answer).
+
+- "71 API tests" (Sections 5.3 and 8.2) against "70 call the API" (Section 6.3): each number was
+  right about something different. 71 is the number of tests written in build step 4 (59 API,
+  10 signed-link and 2 seed tests; entry 5, note 6e); 70 is the tests in the final suite that call
+  the API (those 59 plus the 11 security tests). Section 5.3 now says "step 4's 71 tests" and
+  Section 8.2 "All the tests passed".
+- "Steps 4 and 5 ran in parallel … while the first built the database" (Section 2.2): the commit
+  times show that the screens (step 5, 8 December, 12:55 and 13:25) were built alongside the
+  database (step 3, 13:19), and the API (step 4) followed on 9 December. The step number was
+  wrong, not the database: it now says "Steps 3 and 5". The P-04 intro in Appendix A, which said
+  the planning session built "the database and the server" meanwhile, now says the server
+  followed the next day.
+- "four lower findings were fixed too (Table 4)" (Section 5.3): Table 4 lists the differences from
+  the design, and 6b shows five smaller findings fixed (three rated low, plus the NUL character and
+  the CI token), one partly fixed and two left on purpose (6c). It now says "five smaller findings
+  were fixed too (AI_LOG 6b)".
+- Sorin then asked for notes 7i and 7j to be committed and for the `stage-2-submission` tag to move
+  to that commit. Appendix A shows a fixed selection of prompts, so logging new ones no longer
+  changes the report.
+
 ## Prompts
 
 ### P-07 (9 December 2026, Claude Code)
@@ -691,6 +732,20 @@ Follow-up prompts on 9 and 10 December, word for word:
 > what if the document change to public (for the test purpouse with the mention in production is private
 
 > Yes, say public
+
+> Yes, commit and move
+
+> double check the stage 2 assestment , before is submit the pdf (maybe something is missed)-do not modify anything yet. also my prompts are visible on github?
+
+> fewer prompts. modify like this : change that sentence so it says what happened. For example: the AI drafted this section and rewrote it at my request; the experiences and the choice of what to keep are mine./ tap highlight removed from this copy; original in docs/evidence/st01"./
+
+> fix this:
+>
+> Small mismatches:
+>
+> * "71 API tests" in some places, "70 call the API" in another;
+> * "while the first built the database" describes steps 4 and 5, but the database was step 3;
+> * "(Table 4)" is given as the place for the four lower security findings, but Table 4 lists design differences;
 
 > Yes, commit and move
 
