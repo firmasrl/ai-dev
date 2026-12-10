@@ -599,6 +599,46 @@ of notes 6b and 6c are left as highlighted gaps. Only the students can write the
   and puts it in Sorin's own words. The report's "Use of AI" row says so.
 - The repository is to become private (Sorin's decision); the report now says "private".
 
+**7e. Section 8 finalised; two prompts shown in plain words** (third follow-up prompt under P-07).
+
+- Sorin kept the Section 8 sample and asked for a few comments from a final-year (Level 6) student's
+  point of view. Claude Code added one paragraph to 8.2 (the change of role, judging AI code, being
+  open about AI use) and removed the highlighting. The report's "Use of AI" row says Section 8 was
+  drafted by Claude Code and that Sorin reviewed it and chose what to keep.
+- At Sorin's request, the report's Appendix A shows P-01 and P-04 in less technical language: each
+  prompt's exact opening words, then a plain-language summary. Section 4.2 does the same for P-04.
+  **This log is unchanged: the prompts above stay word for word**, and the report points here for the
+  full text. The report's builder stops with an error if a quoted opening ever differs from this log.
+- The orange "Status" box on the report's first pages was removed: the brief does not ask for it, and
+  it repeated Section 9.
+
+**7f. Section 8 rewritten in plainer prose; the blue square in Figure 2** (fourth follow-up prompt).
+
+- At Sorin's request, Claude Code rewrote Section 8 to remove typical AI writing patterns: the bold
+  label on every paragraph, the "first, second, third" list, the colons, and the "X, not Y"
+  contrasts. 8.1 now runs in order (role, the three build days, decisions, the flaky test); 8.2 runs
+  from strengths to weaknesses, to why outside checks were needed, to the Level 6 view and the habit
+  for Stage 3. The facts are unchanged, and the sentence saying the AI drafted this section stays. It
+  was shortened so that the report stays under 3,500 words.
+- The blue square on report page 4 (Figure 2, left; screenshot `docs/evidence/st01/04-alex-proof-sheet.png`)
+  is **not an app error**. It is Chrome's default tap highlight (translucent blue on Android), drawn
+  over the "Done" button the ST-01 test had just tapped; the proof sheet opened on top, and the
+  screenshot was taken before the highlight faded. Screenshot 06 shows the same over the "Send"
+  button. The app sets no `-webkit-tap-highlight-color`, so Chrome uses its default. How to fix it is
+  Sorin's decision (see the hand-off note).
+
+**7g. The blue square removed from the report's copy of screenshot 04** (fifth follow-up prompt).
+
+- Sorin chose to remove the square from the picture. Claude Code made a copy of screenshot 04 in
+  the report folder (`YourMove_Stage2_Report/figures/04-alex-proof-sheet.png`) and reversed the
+  highlight there. The highlight is Chrome's `#33B5E5` at 40%, so each pixel in the 88 × 48 square was
+  restored as (pixel − 0.4 × highlight) / 0.6, and the pixels within 2 shades of the background were
+  then set to the exact background (`#f8fafb` inside the photo box, white below it). Nothing of the
+  app was drawn or changed: the dashed border under the square came back from the screenshot itself.
+- The report uses the copy in Figure 2 and in step 4 of Figure B1. **The original screenshot in
+  `docs/evidence/st01/` is unchanged** and stays the test evidence. Screenshot 06 (pale "Send"
+  button) was left as it is.
+
 ## Prompts
 
 ### P-07 (9 December 2026, Claude Code)
@@ -614,6 +654,12 @@ Follow-up prompts the same evening, word for word:
 > repository not public, few modifications on the document after the ywllow highlight. also chapter 8 - only my contribution is needed, yehvenii will do the same in his.
 
 > add sorin id and yehve id in the pdf (student id 1 student id 2. write 8.1 and 8.2 a sample i will decide what to keep from it
+
+> chapter 8 : add few comments from the point of view of y6 student. p01 simplify ,p04 symplify - both use less technical language. remove the yellow outlining and if status from first pages needs to be removed.
+
+> on page 4 there is a blue square on top of the picture. check if it's an error/ chapter 8 humanise the text  removing all the ai formulation pattern(make sure the text has a flow and has logic
+
+> just remove the blue square from the picture
 
 ### P-06 (9 December 2026, Claude Code)
 
