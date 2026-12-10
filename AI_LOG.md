@@ -639,6 +639,25 @@ of notes 6b and 6c are left as highlighted gaps. Only the students can write the
   `docs/evidence/st01/` is unchanged** and stays the test evidence. Screenshot 06 (pale "Send"
   button) was left as it is.
 
+**7h. Layout check, the hand-in tag, and the repository made public for assessment** (10 December,
+afternoon; the last follow-up prompts).
+
+- Sorin asked whether two apostrophes in Section 5.4 were right ("the back end's values … the
+  contract's"). They are, and the sentence matches note 5a and `backend/app/domain/users.py`. No change.
+- Layout check: all 49 entries of the report's contents list were compared with the pages their
+  headings are on, and all match. Sorin had moved the cover date down and put Contents on its own
+  page with empty lines in Word; the builder now does the same with spacing and a page-break setting,
+  and the text is unchanged. The out-of-date `_updated` copy of the report went to the Recycle Bin.
+- Commit `37d8031` was tagged `stage-2-submission` and pushed; CI passed on it. After this note was
+  written, Sorin asked for it to be committed and for the tag to move to that commit, so the tagged log
+  matches the report's Appendix A.
+- **The repository stays public for assessment** (Sorin's decision), replacing the plan in 7d to make it
+  private: the assessors can then clone and test it without an invitation, and it will be made private
+  after marking. Checked first: no `.env` file anywhere in the history, no student IDs or surnames, only
+  made-up test emails, and the one password is the test-only demo log-in in `TEST-ACCOUNTS.md`. The
+  report does not say "private in production": whether the source is public is not what keeps a
+  deployment safe (no secrets in the repository, settings from `.env`, production defaults).
+
 ## Prompts
 
 ### P-07 (9 December 2026, Claude Code)
@@ -649,7 +668,7 @@ and for the requirement lists), this log, the build recommendation and the test 
 every test suite again on the final application code, then wrote the draft with python-docx, as in
 Stage 1.
 
-Follow-up prompts the same evening, word for word:
+Follow-up prompts on 9 and 10 December, word for word:
 
 > repository not public, few modifications on the document after the ywllow highlight. also chapter 8 - only my contribution is needed, yehvenii will do the same in his.
 
@@ -660,6 +679,20 @@ Follow-up prompts the same evening, word for word:
 > on page 4 there is a blue square on top of the picture. check if it's an error/ chapter 8 humanise the text  removing all the ai formulation pattern(make sure the text has a flow and has logic
 
 > just remove the blue square from the picture
+
+> •	Decision and verification: the back end's values were rejected for the contract's,  the s in end and contract are ok with ' ?
+
+> check the layout in the word document. also check if the content table matches the page number
+
+> Yes, delete it
+
+> commit and push, then make the tag
+
+> what if the document change to public (for the test purpouse with the mention in production is private
+
+> Yes, say public
+
+> Yes, commit and move
 
 ### P-06 (9 December 2026, Claude Code)
 
